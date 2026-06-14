@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Footballer Guessing Quiz</title>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, hsl(210, 50%, 10%), hsl(210, 50%, 20%));
+            color: #fff;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+        }
+        h1 {
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+        }
+        .question {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .option {
+            background: hsl(120, 70%, 40%);
+            border: none;
+            border-radius: 12px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 1.2rem;
+        }
+        .option:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+        .progress {
+            height: 10px;
+            background: hsl(200, 70%, 50%);
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .score {
+            font-size: 1.5rem;
+            margin: 20px 0;
+        }
+        .lifelines {
+            margin: 20px 0;
+        }
+        .lifeline {
+            background: hsl(40, 70%, 50%);
+            border: none;
+            border-radius: 12px;
+            padding: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .lifeline:hover {
+            transform: scale(1.05);
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+        .close {
+            cursor: pointer;
+            background: hsl(0, 70%, 50%);
+            border: none;
+            border-radius: 12px;
+            padding: 10px;
+            color: white;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <h1>Footballer Guessing Quiz</h1>
+        <div class="question" id="question"></div>
+        <div class="options" id="options"></div>
+        <div class="progress" id="progress"></div>
+        <div class="score" id="score">Score: 0</div>
+        <div class="lifelines" id="lifelines">
+            <button class="lifeline" id="fiftyFifty">50/50</button>
+            <button class="lifeline" id="askAudience">Ask Audience</button>
+        </div>
+    </div>
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <h2 id="modalMessage"></h2>
+            <button class="close" id="closeModal">Close</button>
+        </div>
+    </div>
+    <script>
+        const questions = [
+            { question: 'Which footballer is known as CR7?', options: ['Lionel Messi', 'Cristiano Ronaldo', 'Neymar', 'Pele'], answer: 1 },
+            { question: 'Which country won the FIFA World Cup in 2018?', options: ['Germany', 'Brazil', 'France', 'Argentina'], answer: 2 },
+            { question: 'Who is the all-time top scorer in the UEFA Champions League?', options: ['Lionel Messi', 'Cristiano Ronaldo', 'Raul', 'Zinedine Zidane'], answer: 1 },
+            { question: 'Which football club does Lionel Messi play for?', options: ['Barcelona', 'PSG', 'Manchester City', 'Juventus'], answer: 1 },
+            { question: 'Which country is known for the football club Manchester United?', options: ['Spain', 'Italy', 'England', 'Germany'], answer: 2 }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        const totalQuestions = questions.length;
+
+        const questionElement = document.getElementById('question');
+        const optionsElement = document.getElementById('options');
+        const scoreElement = document.getElementById('score');
+        const progressElement = document.getElementById('progress');
+        const modal = document.getElementById('modal');
+        const modalMessage = document.getElementById('modalMessage');
+        const closeModal = document.getElementById('closeModal');
+        const fiftyFiftyButton = document.getElementById('fiftyFifty');
+        const askAudienceButton = document.getElementById('askAudience');
+
+        function loadQuestion() {
+            const currentQuestion = questions[currentQuestionIndex];
+            questionElement.innerText = currentQuestion.question;
+            optionsElement.innerHTML = '';
+            currentQuestion.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.innerText = option;
+                button.classList.add('option');
+                button.onclick = () => checkAnswer(index);
+                optionsElement.appendChild(button);
+            });
+            progressElement.style.width = `${(currentQuestionIndex / totalQuestions) * 100}%`;
+        }
+
+        function checkAnswer(selectedIndex) {
+            const currentQuestion = questions[currentQuestionIndex];
+            if (selectedIndex === currentQuestion.answer) {
+                score++;
+                playSound('success');
+                showModal('Correct!');
+            } else {
+                playSound('error');
+                showModal('Wrong! The correct answer was: ' + currentQuestion.options[currentQuestion.answer]);
+            }
+            scoreElement.innerText = 'Score: ' + score;
+            currentQuestionIndex++;
+            if (currentQuestionIndex < totalQuestions) {
+                loadQuestion();
+            } else {
+                showModal('Quiz Over! Your final score is: ' + score);
+            }
+        }
+
+        function showModal(message) {
+            modalMessage.innerText = message;
+            modal.style.display = 'flex';
+        }
+
+        closeModal.onclick = () => {
+            modal.style.display = 'none';
+            if (currentQuestionIndex >= totalQuestions) {
+                resetQuiz();
+            }
+        };
+
+        function resetQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            scoreElement.innerText = 'Score: 0';
+            loadQuestion();
+        }
+
+        function playSound(type) {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            oscillator.type = 'sine';
+            oscillator.frequency = type === 'success' ? 440 : 220;
+            oscillator.connect(audioContext.destination);
+            oscillator.start();
+            oscillator.stop(audioContext.currentTime + 0.2);
+        }
+
+        fiftyFiftyButton.onclick = () => {
+            const currentQuestion = questions[currentQuestionIndex];
+            const correctIndex = currentQuestion.answer;
+            const options = currentQuestion.options.map((opt, index) => index);
+            const wrongOptions = options.filter(index => index !== correctIndex);
+            const removeIndex = wrongOptions[Math.floor(Math.random() * wrongOptions.length)];
+            optionsElement.children[removeIndex].style.display = 'none';
+            fiftyFiftyButton.disabled = true;
+        };
+
+        askAudienceButton.onclick = () => {
+            const currentQuestion = questions[currentQuestionIndex];
+            const audienceResponse = Math.random() > 0.5 ? currentQuestion.answer : Math.floor(Math.random() * currentQuestion.options.length);
+            showModal('Audience says: ' + currentQuestion.options[audienceResponse]);
+        };
+
+        loadQuestion();
+    </script>
+</body>
+</html>
